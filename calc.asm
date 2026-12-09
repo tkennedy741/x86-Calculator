@@ -24,12 +24,10 @@ _start:
 	sub esp, 32
 
 .restart:
-	; prints prompt
-	mov eax, 4 ; sys_write
-	mov ebx, 1 ; stdout
+
 	mov ecx, prompt
 	mov edx, prompt_len
-	int 0x80
+	call writeprompt
 
 	; takes first number
 	mov eax, 3 ; sys_read
@@ -40,27 +38,13 @@ _start:
 
 	xor esi, esi
 	mov ecx, esp
+	call parsenum
+	mov edi, esi
 
-.parse_num1:
-	; reads one byte at a time, so 73 gets passed twice, once for 7 and once for 3
-	movzx eax, byte [ecx] ; puts first number into eax
-	cmp al, '0'
-	jb .done_num1
-	cmp al, '9'
-	ja .done_num1
-
-	sub al, '0' ; subtract 0 trick, turns into actual number
-	imul esi, esi, 10 ; esi=esi*10 or 0*10=0
-	add esi, eax ; esi=0 + 7 (eax set to 7 this pass)
-	inc ecx ; moves pointer to next byte (moves to 3 in 73)
-	jmp .parse_num1
-.done_num1:
 	; print operation prompt
-	mov eax, 4
-	mov ebx, 1
 	mov ecx, calc
 	mov edx , calc_len
-	int 0x80
+	call writeprompt
 
 	; read operation choice
 	mov eax, 3
@@ -69,8 +53,6 @@ _start:
 	mov edx, 32
 	int 0x80
 
-	movzx edi, byte [esp]
-	mov [comp], edi ; update comp address with decision
 
 	mov al, [esp]
 	mov [comp], al
@@ -82,22 +64,21 @@ _start:
 	je .do_comp
 	cmp al, '4'
 	je .do_comp
-	; anything other than 1 or 2 starts over
+	; anything other than 1-4 starts over
 
-	mov eax, 4
-	mov ebx, 1
+
 	mov ecx, err
 	mov edx, err_len
-	int 0x80
+	call writeprompt
 
 	jmp .restart
 
+
+
 .do_comp:
-	mov eax, 4
-	mov ebx, 1
 	mov ecx, prompt2
 	mov edx, prompt2_len
-	int 0x80
+	call writeprompt
 
 	mov eax, 3
 	mov ebx, 0
@@ -105,23 +86,13 @@ _start:
 	mov edx, 32
 	int 0x80
 
-	xor ebx, ebx
+	xor esi, esi
 	mov ecx, esp
-	jmp .parse_num2
+	call parsenum
 
-.parse_num2: ; review parse_num1 for notes
-	movzx eax, byte [ecx]
-	cmp al, '0'
-	jb .done_num2
-	cmp al, '9'
-	ja .done_num2
+	mov ebx, esi
+	mov esi, edi
 
-	sub al, '0'
-	imul ebx, ebx, 10
-	add ebx, eax
-	inc ecx
-	jmp .parse_num2
-.done_num2:
 	cmp byte [comp], "1"
 	je .add
 	cmp byte [comp], "2"
@@ -154,11 +125,9 @@ _start:
 	jmp .print_div_results
 
 .print_div_results:
-	mov eax, 4
-	mov ebx, 1
 	mov ecx, res_msg
 	mov edx, res_msg_len
-	int 0x80
+	call writeprompt
 
 	; restore remainder and divisor after sys_write
 	pop eax
@@ -195,11 +164,9 @@ _start:
 	mov eax, esi
 	jmp .to_ascii
 .print_results:
-	mov eax, 4
-	mov ebx, 1
 	mov ecx, res_msg
 	mov edx, res_msg_len
-	int 0x80
+	call writeprompt
 
 	; convert to ascii
 	mov eax, esi
@@ -235,3 +202,26 @@ _start:
 	mov eax, 1
 	xor ebx, ebx
 	int 0x80
+
+writeprompt:
+	mov eax, 4 ; sys_write
+	mov ebx, 1 ; stdout
+	; ecx and edx already hold args
+	int 0x80
+	ret
+
+parsenum:
+
+	movzx edx, byte [ecx]
+	cmp dl, '0'
+	jb .done
+	cmp dl, '9'
+	ja .done
+
+	sub dl, '0' ; subtract 0 trick, turns into actual number
+	imul esi, esi, 10 ; esi=esi*10 or 0*10=0
+	add esi, edx ; esi=0 + 7 (eax set to 7 this pass)
+	inc ecx ; moves pointer to next byte (moves to 3 in 73)
+	call parsenum
+.done:
+	ret
