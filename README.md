@@ -57,7 +57,7 @@ We can do this with:
 _start:
   sub esp, 32
 ```
-esp is called the stack pointer register, it is a register just like eax, however it uniquely contains the memory address of the stack's pointer. The stack is a LIFO (Last in, first out) data structure that allows us to store data in a less volatile region of memory, RAM. The stack grows downward, meaning lower memory addresses are used as more space is allocated. So by subtracting 32 from esp we allocate 32 bytes of a region space on our RAM dedicated to temporarily holding our data.  
+esp is called the stack pointer register, it is a register just like eax, however it uniquely contains the memory address of the stack's pointer. The stack is a LIFO (Last in, first out) data structure that allows us to store data in a region of memory inside RAM. The stack grows downward, meaning lower memory addresses are used as more space is allocated. So by subtracting 32 from esp we allocate 32 bytes of a region space on our RAM dedicated to temporarily holding our data.  
 
 This is a good place to talk about pointers, we have 2 different pointers we'll need to keep track of. The instruction pointer that moves through each instruction during runtime, and esp, the stack pointer that tracks the location of data stored into it.  
 
